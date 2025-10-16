@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ULTRA MEME n1gg BENNYSİBBİ </title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    /* ------------------------------------------- */
+    /* 1. GENEL STİLLER & YAZI TİPİ */
+    /* ------------------------------------------- */
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #30020256; 
+      color: #00ff41; 
+      font-family: 'Press Start 2P', cursive, sans-serif;
+      text-align: center;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-shadow: 0 0 5px #2e5337;
+      transition: background 0.3s;
+    }
+
+    h1 {
+      margin: 1rem 0;
+      padding: 0.5rem 1rem;
+      border: 3px solid #ff00ff;
+      background-color: #222;
+      box-shadow: 0 0 15px #ff00ff;
+      animation: glitch 1s infinite alternate;
+      font-size: 1.2rem;
+      text-shadow: 0 0 5px #00ff41, 0 0 10px #ff00ff;
+      opacity: 1;
+      transition: opacity 0.5s;
+    }
+
+    /* ------------------------------------------- */
+    /* 2. FLASH EFEKTİ (YAVAŞ KAYBOLMA) */
+    /* ------------------------------------------- */
+    .flash-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #ffffff; 
+      opacity: 0;
+      z-index: 2000;
+      pointer-events: none;
+      /* IŞIĞIN YAVAŞ KAYBOLMA SÜRESİ */
+      transition: opacity 0.0s ease-in; 
+      box-shadow: 0 0 300px 150px #ffffff, 0 0 600px 300px #ff00ff; 
+    }
+    
+    /* ------------------------------------------- */
+    /* 3. MEME GÖRÜNÜMÜ */
+    /* ------------------------------------------- */
+    .meme {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain; 
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1000;
+      background-color: rgba(0, 0, 0, 0.9);
+      filter: saturate(4); 
+      transition: opacity 0ms ease-out; 
+    }
+    .meme.show {
+        opacity: 5;
+        transition: none; 
+    }
+    
+    /* ------------------------------------------- */
+    /* 4. ARAYÜZ ve KONTROL STİLLERİ */
+    /* ------------------------------------------- */
+    p#counter-info {
+        font-size: 1rem;
+        margin-top: 1.5rem;
+        color: #ff00ff;
+        padding: 0 10px;
+        cursor: default;
+        transition: opacity 3.5s;
+    }
+
+    #volume-controls {
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 3000; 
+      font-size: 0.7rem;
+      color: #00ff41;
+      text-shadow: 0 0 5px #00ff41;
+      background-color: rgba(17, 17, 17, 0.8);
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: 2px solid #ff00ff;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      transition: opacity 0.5s;
+    }
+    #volume-controls button {
+      background: #222;
+      color: #ff00ff;
+      border: 2px solid #00ff41;
+      padding: 5px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.7rem;
+    }
+    
+    #start-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background-color: rgba(0, 0, 0, 0.95);
+        z-index: 5000;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        transition: opacity 0.5s;
+    }
+
+    #start-button {
+        background: #ff00ff;
+        color: #fff;
+        border: 5px solid #00ff41;
+        padding: 20px 40px;
+        cursor: pointer;
+        font-size: 1.5rem;
+        font-family: inherit;
+        box-shadow: 0 0 20px #ff00ff, 0 0 40px #00ff41;
+        transition: all 0.3s;
+        text-shadow: 2px 2px #000;
+    }
+    
+    .initial-hidden {
+        opacity: 0;
+        pointer-events: none;
+    }
+  </style>
+</head>
+<body id="body">
+  
+  <div id="start-screen">
+      <button id="start-button">SİBBİİ!</button>
+      <p style="cursor: default; font-size: 0.8rem; color: #00ff41; margin-top: 2rem; animation: none; text-shadow: none;">
+          (KACH.)
+      </p>
+  </div>
+  
+  <div id="volume-controls" class="initial-hidden">
+    <button onclick="changeVolume(0.1)">🔊 + (BASS)</button>
+    <button onclick="changeVolume(-0.1)">🔇 - (BASS)</button>
+    <span id="volume-level">50%</span>
+  </div>
+
+  <h1>⚠️ ELİAS SİBBİ ⚠️</h1>
+  <p id="counter-info" class="initial-hidden">OPFER...</p>
+  
+  <div id="flash-overlay" class="flash-overlay"></div>
+
+  <script>
+    /**
+     * =========================================================
+     * SENIOR DEVELOPER KISMI
+     * =========================================================
+     */
+
+    // Sabitler
+    const MAX_ACTIVE_SOUNDS = 100; 
+    const SILENCE_DURATION_MS = 0; 
+    const MEME_DISPLAY_DURATION_MS = 7000; 
+    const MEME_FADE_DURATION_MS = 1000; 
+    const FLASH_AUDIO_FAIL_SAFE_MS = 1500; 
+
+    
+    // Değişkenler
+    // currentVolume artık genel shitpost seslerinin şiddetini belirliyor (0.0-1.0 arası)
+    let currentVolume = 0.5; 
+    let cooldown = false;
+    let preFlashSilenceActive = false;
+    let eventCounter = 0;
+    let currentMeme = null; 
+    const activeAudios = []; 
+    let initialized = false; 
+    let triggerInterval = getRandomInterval(); 
+
+    // DOM Element Referansları
+    const bodyElement = document.getElementById('body');
+    const counterInfoElement = document.getElementById('counter-info');
+    const volumeControlsElement = document.getElementById('volume-controls');
+    const startScreenElement = document.getElementById('start-screen'); 
+    const flashElement = document.getElementById('flash-overlay');
+
+    // Dosya Adları
+    // Flashbang URL'sini tekrar kullanıyorum. Lütfen internet bağlantısını kontrol et.
+    // KRİTİK DEĞİŞİKLİK: Kullanıcının yerel dosya adresi kullanılıyor.
+const FLASH_SOUND_URL = "flash.mp3";
+    
+    // GÜNCEL SHITPOST SESLERİ 
+    const generalSoundsURLs = [
+      "https://www.myinstants.com/media/sounds/hell-nah-man.mp3",          
+      "https://www.myinstants.com/media/sounds/spongebob-fail.mp3",       
+      "https://www.myinstants.com/media/sounds/fbi-open-up_T6i22rG.mp3",  
+      "bruh.mp3",
+      "https://www.myinstants.com/media/sounds/bonk-sound-effect.mp3",
+      "https://www.myinstants.com/media/sounds/what-the-dog-doin.mp3",    
+      "https://www.myinstants.com/media/sounds/wow-sound-effect.mp3",     
+      "https://www.myinstants.com/media/sounds/alert.mp3",                
+      "https://www.myinstants.com/media/sounds/epic-fail.mp3"     
+    ];
+    
+    // FOTOĞRAF LİSTESİ (Lokal dosyaları kullanmaya devam ediyoruz)
+    const memes = [
+        "Abdulcat.jpeg", "kityy.jpeg", "talashrerk.jpeg", "blindcat.jpg",
+        "laughingcat.jpeg", "chaya.jpeg", "despong.jpeg", "Martes.jpeg",
+        "muhehehehhe.jpg", "sybau.jpeg"
+    ];
+    
+    // Ön Yükleme Konteynerleri
+    const preloadedGeneralAudios = [];
+    
+    // =========================================================
+    // 2. YARDIMCI VE AYAR FONKSİYONLARI
+    // =========================================================
+
+    function getRandomInterval() {
+        return window.innerWidth < 768 ? 
+               Math.floor(Math.random() * (300 - 50 + 1)) + 50 : 
+               Math.floor(Math.random() * (2000 - 400 + 1)) + 400; 
+    }
+    
+    function updateVolumeDisplay() {
+        // GENERAL SES SEVİYESİNİ GÖSTERİYOR
+        document.getElementById('volume-level').textContent = `GENEL SES: ${Math.round(currentVolume * 100)}%`;
+    }
+    
+    function changeVolume(delta) {
+        // Sadece GENERAL seslerin seviyesini değiştiriyoruz.
+        currentVolume = Math.min(1.0, Math.max(0.0, currentVolume + delta));
+        updateVolumeDisplay();
+    }
+    window.changeVolume = changeVolume; 
+
+    function updateCounterInfo() {
+        const deviceType = window.innerWidth < 768 ? "MOBİL" : "MASAÜSTÜ";
+        let status = preFlashSilenceActive ? "SESSİZLİK HAZIRLIĞI!" : `Hareket: ${eventCounter} / HEDEF: ${triggerInterval}`;
+        
+        counterInfoElement.innerHTML = `Cihaz: ${deviceType} | Aktif Ses: ${activeAudios.length} / ${MAX_ACTIVE_SOUNDS} | FOTO PATLAMA SAYACI (${status})`;
+    }
+
+    // =========================================================
+    // 3. MEDYA FONKSİYONLARI 
+    // =========================================================
+    
+    function initializeMedia() {
+        generalSoundsURLs.forEach(url => {
+            const audio = new Audio(url);
+            audio.load();
+            preloadedGeneralAudios.push(audio);
+        });
+        
+        new Audio(FLASH_SOUND_URL).load();
+    }
+    
+    /**
+     * TÜM rastgele sesleri anında keser ve aktif listesini temizler.
+     */
+    function stopAllGeneralSounds() {
+        activeAudios.forEach(audio => {
+            audio.pause();
+            audio.currentTime = 0;
+        });
+        activeAudios.length = 0; 
+    }
+
+
+    function playRandomGeneralSound() {
+        if (preFlashSilenceActive || cooldown || activeAudios.length >= MAX_ACTIVE_SOUNDS || preloadedGeneralAudios.length === 0) {
+            return; 
+        }
+        
+        const preloadedAudio = preloadedGeneralAudios[Math.floor(Math.random() * preloadedGeneralAudios.length)];
+        const audio = preloadedAudio.cloneNode(); 
+        
+        // Genel ses seviyesi, kullanıcının ayarladığı currentVolume'e bağlı
+        audio.volume = currentVolume; 
+        
+        audio.addEventListener('ended', () => {
+            const index = activeAudios.indexOf(audio);
+            if (index > -1) {
+                activeAudios.splice(index, 1);
+            }
+        });
+
+        audio.play().catch((e) => {
+             console.warn("Rastgele Ses Oynatılamadı:", e);
+        });
+        activeAudios.push(audio);
+    }
+
+    // =========================================================
+    // 4. ANA DÖNGÜ VE EFEKTLER
+    // =========================================================
+
+    /**
+     * Asıl görsel ve ses patlamasını gerçekleştirir. (SES SÜRESİNE BAĞLI)
+     */
+    function triggerFlash() {
+        
+        // 1. FLASH SESİNİ ÇAL ve Audio objesini al (MAKSİMUM ŞİDDET)
+        const flashAudio = new Audio(FLASH_SOUND_URL);
+        flashAudio.volume = 1.0; // Flash sesi her zaman MAX (BASS) seviyesinde çalacak!
+        
+        flashAudio.play().catch(e => console.error("KRİTİK HATA: FLASH SESİ OYNATILAMADI:", e));
+
+        // 2. Görsel Flash anında açılır (BEMBEYAZ AN)
+        flashElement.style.opacity = 1;
+        
+        // 3. KRİTİK: Ses bitince görseli kapat (YAVAŞ KAYBOLMA EFEKTİ)
+        flashAudio.addEventListener('ended', () => {
+             // Beyaz ekranı yavaşça kaybolması için opacity'i 0 yapıyoruz (CSS transition devreye girer).
+            flashElement.style.opacity = 0;
+            
+            // Yavaş kaybolma süresi (0.5s) bittikten sonra fotoğrafı göster
+            setTimeout(showRandomMeme, 500); 
+        }, { once: true }); 
+        
+        // Fail-safe: Eğer 'ended' eventi gelmezse, maksimum 1.5 saniye sonra kapat
+        setTimeout(() => {
+            if (flashAudio.paused === false) {
+                 flashAudio.pause();
+                 flashAudio.currentTime = 0;
+            }
+             // Eğer beyaz ekran hala açıksa kapat (Yavaşça kaybolma)
+            if (flashElement.style.opacity == 1) {
+                flashElement.style.opacity = 0;
+                setTimeout(showRandomMeme, 500);
+            }
+        }, FLASH_AUDIO_FAIL_SAFE_MS); 
+    }
+
+    /**
+     * Patlamadan önceki sessizliği başlatır ve geri sayımı ayarlar.
+     */
+    function initiatePreFlashSilence() {
+        
+        // 1. Rastgele sesleri ANINDA KES
+        stopAllGeneralSounds();
+        preFlashSilenceActive = true;
+        updateCounterInfo(); 
+        
+        // 2. Sessizlik süresi bittikten sonra asıl flash'ı tetikle
+        setTimeout(() => {
+            preFlashSilenceActive = false; 
+            triggerFlash(); 
+        }, SILENCE_DURATION_MS); // 0. saniye bekle
+    }
+
+    function showRandomMeme() {
+      if (currentMeme) currentMeme.remove();
+
+      const img = document.createElement("img");
+      img.src = memes[Math.floor(Math.random() * memes.length)]; 
+      img.className = "meme show";
+      document.body.appendChild(img);
+      currentMeme = img;
+      
+      // Kaybolma süreci (7s bekleme)
+      setTimeout(() => {
+          if (currentMeme === img) {
+            img.classList.remove('show'); 
+            img.style.opacity = 0;
+          }
+      }, MEME_DISPLAY_DURATION_MS); 
+
+      // Elementi DOM'dan temizle ve cooldown'ı bitir (8s + 1s fade = 9s toplam süre)
+      setTimeout(() => {
+          if (currentMeme === img) {
+              img.remove();
+              currentMeme = null;
+          }
+          // Cooldown'ı bitir ve mouse hareketlerini tekrar aktif et
+          cooldown = false;
+          updateCounterInfo();
+      }, MEME_DISPLAY_DURATION_MS + MEME_FADE_DURATION_MS); 
+    }
+    
+    /**
+     * Başlangıç ekranını kapatır ve ana döngüyü başlatır.
+     */
+    function completeInitialization() {
+        if (initialized) return;
+        initialized = true;
+        
+        startScreenElement.style.opacity = 0;
+        setTimeout(() => startScreenElement.remove(), 500); 
+        counterInfoElement.classList.remove('initial-hidden');
+        volumeControlsElement.classList.remove('initial-hidden');
+        updateCounterInfo(); 
+        
+        document.addEventListener("mousemove", triggerMemeAction);
+        document.addEventListener("touchmove", triggerMemeAction);
+    }
+
+    /**
+     * Tıklama ile çalışan ana işlev: Medyayı hazırlar ve oyunu başlatır.
+     */
+    function initializeAction() {
+        if (initialized) return; 
+        
+        // 1. Ses/Medya Yüklemesini Tetikle
+        initializeMedia();
+        
+        // 2. Oyunu Başlat
+        completeInitialization();
+    }
+    
+    /**
+     * Ana döngü: Hareketleri sayar ve patlamayı tetikler.
+     */
+    function triggerMemeAction() {
+      if (!initialized) return; 
+
+      // Eğer patlama beklemede/aktifse hiçbir şey yapma
+      if (cooldown || preFlashSilenceActive) return; 
+
+      // Rastgele ses çalmaya çalışır
+      playRandomGeneralSound(); 
+
+      eventCounter++;
+      updateCounterInfo();
+
+      if (eventCounter >= triggerInterval) {
+        
+        // 1. Patlamayı tetiklemeden önce cooldown'ı başlat
+        cooldown = true;
+        
+        // 2. Sessizlik sürecini başlat (1.5s sonra asıl patlama olacak)
+        initiatePreFlashSilence();
+        
+        // 3. Sayacı sıfırla
+        triggerInterval = getRandomInterval(); 
+        eventCounter = 0;
+      }
+    }
+
+    // =========================================================
+    // 5. OLAY DİNLEYİCİLERİ
+    // =========================================================
+    
+    document.addEventListener("DOMContentLoaded", () => {
+        updateVolumeDisplay();
+        
+        const startButton = document.getElementById('start-button');
+        
+        startButton.addEventListener("click", initializeAction, { once: true });
+        startScreenElement.addEventListener("touchstart", initializeAction, { once: true }); 
+    });
+
+    window.addEventListener('resize', () => {
+        triggerInterval = getRandomInterval();
+        updateCounterInfo();
+    });
+
+  </script>
+</body>
+</html>
